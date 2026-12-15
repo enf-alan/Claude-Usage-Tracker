@@ -696,11 +696,14 @@ final class MenuBarIconRenderer {
         let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold)  // Larger font
         let fillColor: NSColor = getColorForMode(colorMode, statusLevel: metricData.statusLevel, singleColorHex: singleColorHex, isDarkMode: isDarkMode)
 
-        let text: NSAttributedString
+        let hasPaceDot = showPaceMarker && paceStatus != nil
+        let dotSize: CGFloat = 4.0
 
         if let lines = usageLines, let leftPercent = lines.leftPercent {
             // "24% · 16%": used in orange, what is left of today's share in green
             // (red once it is used up, as orange is taken by the used number).
+            // The pace dot, when shown, sits between the two numbers in place of
+            // the plain separator.
             let foregroundColor = menuBarForegroundColor(isDarkMode: isDarkMode)
             let isMonochrome = colorMode == .monochrome
             let usedColor: NSColor = isMonochrome ? foregroundColor.withAlphaComponent(0.7) : NSColor.systemOrange
@@ -712,50 +715,71 @@ final class MenuBarIconRenderer {
             )
             let secondaryColor = foregroundColor.withAlphaComponent(isMonochrome ? 0.7 : 0.6)
 
-            let composed = NSMutableAttributedString()
+            let leading = NSMutableAttributedString()
             if showIconName {
-                composed.append(NSAttributedString(
+                leading.append(NSAttributedString(
                     string: "\(metricType.prefixText) ",
                     attributes: [.font: font, .foregroundColor: secondaryColor]
                 ))
             }
-            composed.append(NSAttributedString(
+            leading.append(NSAttributedString(
                 string: "\(lines.usedPercent)%",
                 attributes: [.font: font, .foregroundColor: usedColor]
             ))
-            composed.append(NSAttributedString(
-                string: " · ",
-                attributes: [.font: font, .foregroundColor: secondaryColor]
-            ))
-            composed.append(NSAttributedString(
+            if !hasPaceDot {
+                leading.append(NSAttributedString(
+                    string: " · ",
+                    attributes: [.font: font, .foregroundColor: secondaryColor]
+                ))
+            }
+            let trailing = NSAttributedString(
                 string: "\(leftPercent)%",
                 attributes: [.font: font, .foregroundColor: leftColor]
-            ))
-            text = composed
-        } else {
-            let fullText = showIconName
-                ? "\(metricType.prefixText) \(metricData.displayText)"
-                : metricData.displayText
-            text = NSAttributedString(string: fullText, attributes: [
-                .font: font,
-                .foregroundColor: fillColor
-            ])
+            )
+
+            let leadingSize = leading.size()
+            let trailingSize = trailing.size()
+            let dotGap: CGFloat = 4
+            let middleWidth: CGFloat = hasPaceDot ? dotGap + dotSize + dotGap : 0
+            let width = ceil(leadingSize.width + middleWidth + trailingSize.width) + 2
+            let image = NSImage(size: NSSize(width: width, height: 18))
+
+            image.lockFocus()
+            defer { image.unlockFocus() }
+
+            let textY = (18 - leadingSize.height) / 2
+            leading.draw(at: NSPoint(x: 2, y: textY))
+            if let pace = paceStatus, hasPaceDot {
+                let dotX = 2 + leadingSize.width + dotGap
+                let dotPath = NSBezierPath(ovalIn: NSRect(x: dotX, y: (18 - dotSize) / 2, width: dotSize, height: dotSize))
+                pace.color.setFill()
+                dotPath.fill()
+            }
+            trailing.draw(at: NSPoint(x: 2 + leadingSize.width + middleWidth, y: textY))
+
+            return image
         }
 
-        let textSize = text.size()
-        let hasPaceDot = showPaceMarker && paceStatus != nil
+        let fullText = showIconName
+            ? "\(metricType.prefixText) \(metricData.displayText)"
+            : metricData.displayText
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: fillColor
+        ]
+
+        let textSize = fullText.size(withAttributes: attributes)
         let paceDotExtra: CGFloat = hasPaceDot ? 8 : 0  // dot(4) + gaps(2+2)
-        let image = NSImage(size: NSSize(width: ceil(textSize.width) + 2 + paceDotExtra, height: 18))
+        let image = NSImage(size: NSSize(width: textSize.width + 2 + paceDotExtra, height: 18))
 
         image.lockFocus()
         defer { image.unlockFocus() }
 
         let textY = (18 - textSize.height) / 2
-        text.draw(at: NSPoint(x: 2, y: textY))
+        fullText.draw(at: NSPoint(x: 2, y: textY), withAttributes: attributes)
 
         // Pace dot after text
         if showPaceMarker, let pace = paceStatus {
-            let dotSize: CGFloat = 4.0
             let dotX = 2 + textSize.width + 2
             let dotY = (18 - dotSize) / 2
             let dotPath = NSBezierPath(ovalIn: NSRect(x: dotX, y: dotY, width: dotSize, height: dotSize))
