@@ -76,7 +76,7 @@ final class MenuBarIconRenderer {
             )
         }
 
-        // Optional percentages drawn with the bar (battery and progress bar styles)
+        // Optional used / left percentages (battery, progress bar and percentage styles)
         let usageLines: UsageTextLines? = config.showUsageText
             ? usageTextLines(
                 metricType: metricType,
@@ -126,7 +126,8 @@ final class MenuBarIconRenderer {
                 singleColorHex: singleColorHex,
                 showIconName: showIconName,
                 paceStatus: paceStatus,
-                showPaceMarker: showPaceMarker
+                showPaceMarker: showPaceMarker,
+                usageLines: usageLines
             )
         case .icon:
             return createIconWithBarStyle(
@@ -601,7 +602,8 @@ final class MenuBarIconRenderer {
         return image
     }
 
-    /// Usage text drawn with the bar: beside the progress bar, under the battery.
+    /// Usage text drawn with the metric: beside the progress bar, under the battery,
+    /// or as the text of the percentage style.
     private struct UsageTextLines {
         /// "17% used"
         let used: String
@@ -657,8 +659,14 @@ final class MenuBarIconRenderer {
     /// Colour of the "left" line: green while some of today's share is left, orange
     /// once it is used up. The shades are picked per appearance because the system
     /// colours are too pale for small text on a light menu bar. Monochrome mode
-    /// keeps the foreground colour.
-    private func usageLeftColor(nothingLeft: Bool, colorMode: MenuBarColorMode, isDarkMode: Bool) -> NSColor {
+    /// keeps the foreground colour. `exhaustedIsRed` is for the percentage style,
+    /// where the used number beside it is already orange.
+    private func usageLeftColor(
+        nothingLeft: Bool,
+        colorMode: MenuBarColorMode,
+        isDarkMode: Bool,
+        exhaustedIsRed: Bool = false
+    ) -> NSColor {
         if colorMode == .monochrome {
             return menuBarForegroundColor(isDarkMode: isDarkMode)
         }
@@ -666,6 +674,9 @@ final class MenuBarIconRenderer {
             NSColor(srgbRed: red / 255, green: green / 255, blue: blue / 255, alpha: 1)
         }
         if nothingLeft {
+            if exhaustedIsRed {
+                return isDarkMode ? rgb(255, 105, 97) : rgb(215, 0, 21)
+            }
             return isDarkMode ? rgb(255, 179, 64) : rgb(201, 52, 0)
         }
         return isDarkMode ? rgb(48, 219, 91) : rgb(36, 138, 61)
@@ -679,34 +690,68 @@ final class MenuBarIconRenderer {
         singleColorHex: String,
         showIconName: Bool,
         paceStatus: PaceStatus? = nil,
-        showPaceMarker: Bool = false
+        showPaceMarker: Bool = false,
+        usageLines: UsageTextLines? = nil
     ) -> NSImage {
         let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold)  // Larger font
         let fillColor: NSColor = getColorForMode(colorMode, statusLevel: metricData.statusLevel, singleColorHex: singleColorHex, isDarkMode: isDarkMode)
 
-        var fullText = ""
+        let text: NSAttributedString
 
-        if showIconName {
-            fullText = "\(metricType.prefixText) \(metricData.displayText)"
+        if let lines = usageLines, let leftPercent = lines.leftPercent {
+            // "24% · 16%": used in orange, what is left of today's share in green
+            // (red once it is used up, as orange is taken by the used number).
+            let foregroundColor = menuBarForegroundColor(isDarkMode: isDarkMode)
+            let isMonochrome = colorMode == .monochrome
+            let usedColor: NSColor = isMonochrome ? foregroundColor.withAlphaComponent(0.7) : NSColor.systemOrange
+            let leftColor = usageLeftColor(
+                nothingLeft: lines.nothingLeft,
+                colorMode: colorMode,
+                isDarkMode: isDarkMode,
+                exhaustedIsRed: true
+            )
+            let secondaryColor = foregroundColor.withAlphaComponent(isMonochrome ? 0.7 : 0.6)
+
+            let composed = NSMutableAttributedString()
+            if showIconName {
+                composed.append(NSAttributedString(
+                    string: "\(metricType.prefixText) ",
+                    attributes: [.font: font, .foregroundColor: secondaryColor]
+                ))
+            }
+            composed.append(NSAttributedString(
+                string: "\(lines.usedPercent)%",
+                attributes: [.font: font, .foregroundColor: usedColor]
+            ))
+            composed.append(NSAttributedString(
+                string: " · ",
+                attributes: [.font: font, .foregroundColor: secondaryColor]
+            ))
+            composed.append(NSAttributedString(
+                string: "\(leftPercent)%",
+                attributes: [.font: font, .foregroundColor: leftColor]
+            ))
+            text = composed
         } else {
-            fullText = metricData.displayText
+            let fullText = showIconName
+                ? "\(metricType.prefixText) \(metricData.displayText)"
+                : metricData.displayText
+            text = NSAttributedString(string: fullText, attributes: [
+                .font: font,
+                .foregroundColor: fillColor
+            ])
         }
 
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: fillColor
-        ]
-
-        let textSize = fullText.size(withAttributes: attributes)
+        let textSize = text.size()
         let hasPaceDot = showPaceMarker && paceStatus != nil
         let paceDotExtra: CGFloat = hasPaceDot ? 8 : 0  // dot(4) + gaps(2+2)
-        let image = NSImage(size: NSSize(width: textSize.width + 2 + paceDotExtra, height: 18))
+        let image = NSImage(size: NSSize(width: ceil(textSize.width) + 2 + paceDotExtra, height: 18))
 
         image.lockFocus()
         defer { image.unlockFocus() }
 
         let textY = (18 - textSize.height) / 2
-        fullText.draw(at: NSPoint(x: 2, y: textY), withAttributes: attributes)
+        text.draw(at: NSPoint(x: 2, y: textY))
 
         // Pace dot after text
         if showPaceMarker, let pace = paceStatus {

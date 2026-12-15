@@ -83,10 +83,12 @@ struct MetricIconCard: View {
                     APIDisplayOptions(config: $config, onConfigChanged: onConfigChanged)
                 }
 
-                // Optional percentages: beside the progress bar, or under the battery
-                // for the weekly metrics (the battery already shows one number)
+                // Optional used / left percentages: beside the progress bar, and for the
+                // weekly metrics also in the battery and percentage styles (which
+                // already show one number)
                 if (config.iconStyle == .progressBar && metricType != .api)
-                    || (config.iconStyle == .battery && (metricType == .week || metricType == .fable)) {
+                    || ((config.iconStyle == .battery || config.iconStyle == .percentageOnly)
+                        && (metricType == .week || metricType == .fable)) {
                     Divider()
                         .padding(.vertical, Spacing.xs)
 
@@ -137,7 +139,7 @@ private struct SessionDisplayOptions: View {
     }
 }
 
-// MARK: - Usage Text Options (progress bar and battery)
+// MARK: - Usage Text Options (progress bar, battery and percentage)
 
 private struct UsageTextOptions: View {
     @Binding var config: MetricIconConfig
