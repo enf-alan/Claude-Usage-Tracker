@@ -50,6 +50,35 @@ final class MenuBarIconConfigTests: XCTestCase {
         XCTAssertFalse(decodedMultiProfileConfig.excludeWeekendsFromWeeklyPace)
     }
 
+    // MARK: - Progress Bar Usage Text
+
+    func testUsageTextIsOffByDefault() {
+        XCTAssertFalse(MetricIconConfig.sessionDefault.showUsageText)
+        XCTAssertFalse(MetricIconConfig.weekDefault.showUsageText)
+        XCTAssertFalse(MetricIconConfig.fableDefault.showUsageText)
+    }
+
+    func testUsageTextSurvivesEncodeDecode() throws {
+        var config = MetricIconConfig.weekDefault
+        config.iconStyle = .progressBar
+        config.showUsageText = true
+        let decoded = try JSONDecoder().decode(MetricIconConfig.self, from: JSONEncoder().encode(config))
+        XCTAssertEqual(decoded, config)
+        XCTAssertTrue(decoded.showUsageText)
+    }
+
+    func testDecodesMetricSavedBeforeUsageTextExisted() throws {
+        // Metric settings persisted by earlier versions have no showUsageText key.
+        // They must still decode (with the option off) rather than fail and reset the configuration.
+        var config = MetricIconConfig.weekDefault
+        config.isEnabled = true
+        config.iconStyle = .progressBar
+        let legacy = try removingKey("showUsageText", from: JSONEncoder().encode(config))
+        let decoded = try JSONDecoder().decode(MetricIconConfig.self, from: legacy)
+        XCTAssertFalse(decoded.showUsageText)
+        XCTAssertEqual(decoded, config)
+    }
+
     // MARK: - Helpers
 
     /// Re-encodes JSON without `key`, asserting the key was present to begin with

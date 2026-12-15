@@ -178,6 +178,10 @@ struct MetricIconConfig: Codable, Equatable {
     /// Session-specific configuration
     var showNextSessionTime: Bool
 
+    /// Progress bar style: show the used percentage (and, for weekly metrics,
+    /// what is left for today) as text beside the bar
+    var showUsageText: Bool
+
     init(
         metricType: MenuBarMetricType,
         isEnabled: Bool = false,
@@ -185,7 +189,8 @@ struct MetricIconConfig: Codable, Equatable {
         order: Int = 0,
         weekDisplayMode: WeekDisplayMode = .percentage,
         apiDisplayMode: APIDisplayMode = .remaining,
-        showNextSessionTime: Bool = false
+        showNextSessionTime: Bool = false,
+        showUsageText: Bool = false
     ) {
         self.metricType = metricType
         self.isEnabled = isEnabled
@@ -194,6 +199,23 @@ struct MetricIconConfig: Codable, Equatable {
         self.weekDisplayMode = weekDisplayMode
         self.apiDisplayMode = apiDisplayMode
         self.showNextSessionTime = showNextSessionTime
+        self.showUsageText = showUsageText
+    }
+
+    // MARK: - Codable (Custom decoder for backwards compatibility)
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+
+        metricType = try container.decode(MenuBarMetricType.self, forKey: .metricType)
+        isEnabled = try container.decode(Bool.self, forKey: .isEnabled)
+        iconStyle = try container.decode(MenuBarIconStyle.self, forKey: .iconStyle)
+        order = try container.decode(Int.self, forKey: .order)
+        weekDisplayMode = try container.decode(WeekDisplayMode.self, forKey: .weekDisplayMode)
+        apiDisplayMode = try container.decode(APIDisplayMode.self, forKey: .apiDisplayMode)
+        showNextSessionTime = try container.decode(Bool.self, forKey: .showNextSessionTime)
+        // Added later - configurations saved before it existed decode with it off
+        showUsageText = try container.decodeIfPresent(Bool.self, forKey: .showUsageText) ?? false
     }
 
     /// Default config for session (enabled by default)

@@ -82,6 +82,14 @@ struct MetricIconCard: View {
 
                     APIDisplayOptions(config: $config, onConfigChanged: onConfigChanged)
                 }
+
+                // Progress bar: optional percentages beside the bar
+                if metricType != .api && config.iconStyle == .progressBar {
+                    Divider()
+                        .padding(.vertical, Spacing.xs)
+
+                    UsageTextOptions(config: $config, onConfigChanged: onConfigChanged)
+                }
             }
         }
         .padding(Spacing.md)
@@ -118,6 +126,34 @@ private struct SessionDisplayOptions: View {
                     Text("metric.show_countdown".localized)
                         .font(.system(size: 11, weight: .medium))
                     Text("metric.countdown_description".localized)
+                        .font(.system(size: 10))
+                        .foregroundColor(.secondary)
+                }
+            }
+            .toggleStyle(.switch)
+        }
+    }
+}
+
+// MARK: - Progress Bar Usage Text Options
+
+private struct UsageTextOptions: View {
+    @Binding var config: MetricIconConfig
+    let onConfigChanged: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Toggle(isOn: Binding(
+                get: { config.showUsageText },
+                set: { newValue in
+                    config.showUsageText = newValue
+                    onConfigChanged()
+                }
+            )) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("metric.show_usage_text".localized)
+                        .font(.system(size: 11, weight: .medium))
+                    Text("metric.usage_text_description".localized)
                         .font(.system(size: 10))
                         .foregroundColor(.secondary)
                 }

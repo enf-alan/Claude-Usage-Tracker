@@ -64,6 +64,8 @@
 "menubar.opus_usage" = "Opus";
 "menubar.sonnet_usage" = "Sonnet";
 "menubar.fable_usage" = "Fable";
+"menubar.percent_used" = "已用 %d%%";
+"menubar.percent_left_today" = "今日剩餘 %d%%";
 "menubar.design_usage" = "設計";
 "menubar.extra_usage" = "額外使用量";
 "menubar.organization" = "組織";
@@ -595,6 +597,8 @@
 /* ==================== */
 "metric.show_countdown" = "顯示到下次 Session 的時間";
 "metric.countdown_description" = "在圖示中顯示剩餘時間（例如 →2H）";
+"metric.show_usage_text" = "顯示百分比";
+"metric.usage_text_description" = "在進度條旁顯示已用百分比，以及每週限額今日剩餘可用量";
 
 /* ==================== */
 /* MARK: - Personal Usage (Additional) */

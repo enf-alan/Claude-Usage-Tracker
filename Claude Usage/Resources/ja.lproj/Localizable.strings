@@ -63,6 +63,8 @@
 "menubar.opus_usage" = "Opus";
 "menubar.sonnet_usage" = "Sonnet";
 "menubar.fable_usage" = "Fable";
+"menubar.percent_used" = "%d%% 使用済み";
+"menubar.percent_left_today" = "今日の残り %d%%";
 "menubar.design_usage" = "デザイン";
 "menubar.extra_usage" = "追加使用";
 "menubar.organization" = "組織";
@@ -614,6 +616,8 @@
 /* ==================== */
 "metric.show_countdown" = "次のセッションまでの時間を表示";
 "metric.countdown_description" = "アイコンに残り時間（例：→2H）を表示";
+"metric.show_usage_text" = "パーセンテージを表示";
+"metric.usage_text_description" = "バーの横に使用率と、週間制限では今日の残りを表示";
 
 /* ==================== */
 /* MARK: - Personal Usage (Additional) */

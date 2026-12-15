@@ -104,7 +104,14 @@ final class MenuBarIconRenderer {
                 usage: usage,
                 timeMarkerFraction: timeMarkerFraction,
                 paceStatus: paceStatus,
-                showPaceMarker: showPaceMarker
+                showPaceMarker: showPaceMarker,
+                usageLines: config.showUsageText
+                    ? usageTextLines(
+                        metricType: metricType,
+                        usage: usage,
+                        excludeWeekends: globalConfig.excludeWeekendsFromWeeklyPace
+                    )
+                    : nil
             )
         case .percentageOnly:
             return createPercentageOnlyStyle(
@@ -417,14 +424,28 @@ final class MenuBarIconRenderer {
         usage: ClaudeUsage,
         timeMarkerFraction: CGFloat? = nil,
         paceStatus: PaceStatus? = nil,
-        showPaceMarker: Bool = false
+        showPaceMarker: Bool = false,
+        usageLines: (top: String, bottom: String?)? = nil
     ) -> NSImage {
         // For progress bar: show "S" or "W" before the bar (not full prefix)
         let labelWidth: CGFloat = showIconName ? 10 : 0
         let barWidth: CGFloat = 40
         let spacing: CGFloat = showIconName ? 2 : 0
-        let totalWidth = labelWidth + spacing + barWidth + 2
         let height: CGFloat = 18
+
+        // Optional usage text to the right of the bar (one or two small lines)
+        let usageFont = NSFont.monospacedDigitSystemFont(ofSize: 8, weight: .medium)
+        let usageGap: CGFloat = 4
+        let usageTextWidth: CGFloat = {
+            guard let lines = usageLines else { return 0 }
+            let attributes: [NSAttributedString.Key: Any] = [.font: usageFont]
+            let topWidth = (lines.top as NSString).size(withAttributes: attributes).width
+            let bottomWidth = ((lines.bottom ?? "") as NSString).size(withAttributes: attributes).width
+            return ceil(max(topWidth, bottomWidth))
+        }()
+        let usageWidth = usageLines == nil ? 0 : usageGap + usageTextWidth
+
+        let totalWidth = labelWidth + spacing + barWidth + 2 + usageWidth
 
         let image = NSImage(size: NSSize(width: totalWidth, height: height))
 
@@ -507,7 +528,68 @@ final class MenuBarIconRenderer {
             }
         }
 
+        // Usage text beside the bar
+        if let lines = usageLines {
+            let textX = xOffset + barWidth + usageGap
+            let topAttributes: [NSAttributedString.Key: Any] = [
+                .font: usageFont,
+                .foregroundColor: textColor
+            ]
+            let top = lines.top as NSString
+            let lineHeight = top.size(withAttributes: topAttributes).height
+
+            if let bottomText = lines.bottom {
+                // Two lines stacked around the vertical centre
+                let bottomAttributes: [NSAttributedString.Key: Any] = [
+                    .font: usageFont,
+                    .foregroundColor: textColor.withAlphaComponent(0.75)
+                ]
+                top.draw(at: NSPoint(x: textX, y: height / 2 - 0.5), withAttributes: topAttributes)
+                (bottomText as NSString).draw(
+                    at: NSPoint(x: textX, y: height / 2 - lineHeight + 0.5),
+                    withAttributes: bottomAttributes
+                )
+            } else {
+                top.draw(at: NSPoint(x: textX, y: (height - lineHeight) / 2), withAttributes: topAttributes)
+            }
+        }
+
         return image
+    }
+
+    /// Text shown beside the progress bar: the percentage used so far and, for
+    /// weekly metrics, how much of today's share of the allowance is still left.
+    private func usageTextLines(
+        metricType: MenuBarMetricType,
+        usage: ClaudeUsage,
+        excludeWeekends: Bool
+    ) -> (top: String, bottom: String?)? {
+        let usedPercentage: Double
+        let weeklyResetTime: Date?
+
+        switch metricType {
+        case .session:
+            usedPercentage = usage.effectiveSessionPercentage
+            weeklyResetTime = nil
+        case .week:
+            usedPercentage = usage.weeklyPercentage
+            weeklyResetTime = usage.weeklyResetTime
+        case .fable:
+            usedPercentage = usage.fableWeeklyPercentage
+            weeklyResetTime = usage.fableWeeklyResetTime ?? usage.weeklyResetTime
+        case .api:
+            return nil
+        }
+
+        let top = "menubar.percent_used".localized(with: Int(usedPercentage))
+        let bottom = UsageStatusCalculator.remainingForToday(
+            usedPercentage: usedPercentage,
+            resetTime: weeklyResetTime,
+            duration: Constants.weeklyWindow,
+            excludingWeekends: excludeWeekends
+        ).map { "menubar.percent_left_today".localized(with: $0) }
+
+        return (top, bottom)
     }
 
     private func createPercentageOnlyStyle(

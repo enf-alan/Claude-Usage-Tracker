@@ -63,6 +63,8 @@
 "menubar.opus_usage" = "Opus";
 "menubar.sonnet_usage" = "Sonnet";
 "menubar.fable_usage" = "Fable";
+"menubar.percent_used" = "%%%d kullanıldı";
+"menubar.percent_left_today" = "bugün %%%d kaldı";
 "menubar.design_usage" = "Tasarım";
 "menubar.extra_usage" = "Ek Kullanım";
 "menubar.organization" = "Kuruluş";
@@ -594,6 +596,8 @@
 /* ==================== */
 "metric.show_countdown" = "Sonraki oturuma kalan süreyi göster";
 "metric.countdown_description" = "Simgede kalan süreyi göster (ör. →2S)";
+"metric.show_usage_text" = "Yüzdeleri göster";
+"metric.usage_text_description" = "Çubuğun yanında kullanılan yüzdeyi ve haftalık limitlerde bugün için kalanı gösterir";
 
 /* ==================== */
 /* MARK: - Personal Usage (Additional) */

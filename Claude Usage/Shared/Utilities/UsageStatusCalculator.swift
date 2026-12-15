@@ -104,6 +104,39 @@ final class UsageStatusCalculator {
         return total
     }
 
+    /// Percentage points of a period's allowance still free to use today when it is
+    /// spent evenly: the pace target at the end of today minus what is already used.
+    /// - Parameters:
+    ///   - usedPercentage: The percentage used (0-100)
+    ///   - resetTime: When the period resets
+    ///   - duration: Total period duration in seconds
+    ///   - excludingWeekends: If true, only weekday time counts towards the pace target
+    ///   - now: Reference date (defaults to the current date)
+    ///   - calendar: Calendar whose time zone and locale define days and weekend days
+    /// - Returns: Whole percentage points left for today (never negative), or nil if the
+    ///   reset time is missing or already past
+    static func remainingForToday(
+        usedPercentage: Double,
+        resetTime: Date?,
+        duration: TimeInterval,
+        excludingWeekends: Bool = false,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Int? {
+        guard let reset = resetTime, duration > 0, reset > now else { return nil }
+        let startOfToday = calendar.startOfDay(for: now)
+        let endOfToday = calendar.date(byAdding: .day, value: 1, to: startOfToday) ?? now
+        guard let target = elapsedFraction(
+            resetTime: reset,
+            duration: duration,
+            showRemaining: false,
+            excludingWeekends: excludingWeekends,
+            now: min(endOfToday, reset),
+            calendar: calendar
+        ) else { return nil }
+        return max(0, Int((target * 100).rounded()) - Int(usedPercentage))
+    }
+
     /// Get the display percentage based on mode
     /// - Parameters:
     ///   - usedPercentage: The percentage used (0-100)
