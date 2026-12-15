@@ -585,7 +585,7 @@
 "metric.show_countdown" = "نمایش زمان باقی‌مانده تا نشست بعدی";
 "metric.countdown_description" = "نمایش زمان باقی‌مانده (مانند →2H) در آیکون";
 "metric.show_usage_text" = "نمایش درصدها";
-"metric.usage_text_description" = "نمایش درصد مصرف‌شده و، برای سقف‌های هفتگی، مقدار باقی‌مانده برای امروز در کنار نوار";
+"metric.usage_text_description" = "نمایش درصد مصرف‌شده و، برای سقف‌های هفتگی، مقدار باقی‌مانده برای امروز";
 
 /* ==================== */
 /* MARK: - Personal Usage (Additional) */

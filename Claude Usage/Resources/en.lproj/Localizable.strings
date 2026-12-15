@@ -597,7 +597,7 @@
 "metric.show_countdown" = "Show time until next session";
 "metric.countdown_description" = "Display time remaining (e.g., →2H) in the icon";
 "metric.show_usage_text" = "Show percentages";
-"metric.usage_text_description" = "Display the used percentage and, for weekly limits, what is left for today beside the bar";
+"metric.usage_text_description" = "Display the used percentage and, for weekly limits, what is left for today";
 
 /* ==================== */
 /* MARK: - Personal Usage (Additional) */

@@ -617,7 +617,7 @@
 "metric.show_countdown" = "次のセッションまでの時間を表示";
 "metric.countdown_description" = "アイコンに残り時間（例：→2H）を表示";
 "metric.show_usage_text" = "パーセンテージを表示";
-"metric.usage_text_description" = "バーの横に使用率と、週間制限では今日の残りを表示";
+"metric.usage_text_description" = "使用率と、週間制限では今日の残りを表示";
 
 /* ==================== */
 /* MARK: - Personal Usage (Additional) */

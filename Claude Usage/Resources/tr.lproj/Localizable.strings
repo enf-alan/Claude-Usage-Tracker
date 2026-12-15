@@ -597,7 +597,7 @@
 "metric.show_countdown" = "Sonraki oturuma kalan süreyi göster";
 "metric.countdown_description" = "Simgede kalan süreyi göster (ör. →2S)";
 "metric.show_usage_text" = "Yüzdeleri göster";
-"metric.usage_text_description" = "Çubuğun yanında kullanılan yüzdeyi ve haftalık limitlerde bugün için kalanı gösterir";
+"metric.usage_text_description" = "Kullanılan yüzdeyi ve haftalık limitlerde bugün için kalanı gösterir";
 
 /* ==================== */
 /* MARK: - Personal Usage (Additional) */

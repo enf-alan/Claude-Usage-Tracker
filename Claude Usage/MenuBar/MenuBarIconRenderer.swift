@@ -76,6 +76,15 @@ final class MenuBarIconRenderer {
             )
         }
 
+        // Optional percentages drawn with the bar (battery and progress bar styles)
+        let usageLines: UsageTextLines? = config.showUsageText
+            ? usageTextLines(
+                metricType: metricType,
+                usage: usage,
+                excludeWeekends: globalConfig.excludeWeekendsFromWeeklyPace
+            )
+            : nil
+
         // Render based on icon style for Session and Week
         switch config.iconStyle {
         case .battery:
@@ -90,7 +99,8 @@ final class MenuBarIconRenderer {
                 usage: usage,
                 timeMarkerFraction: timeMarkerFraction,
                 paceStatus: paceStatus,
-                showPaceMarker: showPaceMarker
+                showPaceMarker: showPaceMarker,
+                usageLines: usageLines
             )
         case .progressBar:
             return createProgressBarStyle(
@@ -105,13 +115,7 @@ final class MenuBarIconRenderer {
                 timeMarkerFraction: timeMarkerFraction,
                 paceStatus: paceStatus,
                 showPaceMarker: showPaceMarker,
-                usageLines: config.showUsageText
-                    ? usageTextLines(
-                        metricType: metricType,
-                        usage: usage,
-                        excludeWeekends: globalConfig.excludeWeekendsFromWeeklyPace
-                    )
-                    : nil
+                usageLines: usageLines
             )
         case .percentageOnly:
             return createPercentageOnlyStyle(
@@ -311,7 +315,8 @@ final class MenuBarIconRenderer {
         usage: ClaudeUsage,
         timeMarkerFraction: CGFloat? = nil,
         paceStatus: PaceStatus? = nil,
-        showPaceMarker: Bool = false
+        showPaceMarker: Bool = false,
+        usageLines: UsageTextLines? = nil
     ) -> NSImage {
         let percentage = CGFloat(metricData.percentage) / 100.0
 
@@ -373,6 +378,40 @@ final class MenuBarIconRenderer {
             tickPath.move(to: NSPoint(x: tickX, y: barY))
             tickPath.line(to: NSPoint(x: tickX, y: barY + barHeight))
             drawPaceMarkerTick(tickPath, paceStatus: paceStatus, showPaceMarker: showPaceMarker, isDarkMode: isDarkMode)
+        }
+
+        // Usage percentages BELOW the battery: used on the left, what is left of
+        // today's share on the right, highlighted. Takes the place of the label.
+        if let lines = usageLines, let leftPercent = lines.leftPercent {
+            // The used number is smaller and dimmed so that two two-digit numbers
+            // fit under the 42pt battery with a clear gap between them.
+            let usedFont = NSFont.systemFont(ofSize: 8, weight: .medium)
+            let leftFont = NSFont.systemFont(ofSize: 9.5, weight: .bold)
+            let usedAttributes: [NSAttributedString.Key: Any] = [
+                .font: usedFont,
+                .foregroundColor: textColor.withAlphaComponent(0.75)
+            ]
+            let leftAttributes: [NSAttributedString.Key: Any] = [
+                .font: leftFont,
+                .foregroundColor: usageLeftColor(
+                    nothingLeft: lines.nothingLeft,
+                    colorMode: colorMode,
+                    isDarkMode: isDarkMode
+                )
+            ]
+            let usedText = "\(lines.usedPercent)%" as NSString
+            let leftText = "\(leftPercent)%" as NSString
+            let leftSize = leftText.size(withAttributes: leftAttributes)
+            let leftY: CGFloat = 1.5
+            // Same baseline for both sizes (descenders are negative)
+            let usedY = leftY - leftFont.descender + usedFont.descender
+
+            usedText.draw(at: NSPoint(x: xOffset + 1, y: usedY), withAttributes: usedAttributes)
+            leftText.draw(
+                at: NSPoint(x: xOffset + batteryWidth - 1 - leftSize.width, y: leftY),
+                withAttributes: leftAttributes
+            )
+            return image
         }
 
         // Label BELOW the battery (replaces percentage text)
@@ -562,7 +601,7 @@ final class MenuBarIconRenderer {
         return image
     }
 
-    /// Text shown beside the progress bar.
+    /// Usage text drawn with the bar: beside the progress bar, under the battery.
     private struct UsageTextLines {
         /// "17% used"
         let used: String
@@ -570,6 +609,9 @@ final class MenuBarIconRenderer {
         let left: String?
         /// True when today's share is already used up
         let nothingLeft: Bool
+        /// The bare numbers, for styles that have no room for words
+        let usedPercent: Int
+        let leftPercent: Int?
     }
 
     /// The percentage used so far and, for weekly metrics, how much of today's
@@ -606,17 +648,19 @@ final class MenuBarIconRenderer {
         return UsageTextLines(
             used: "menubar.percent_used".localized(with: Int(usedPercentage)),
             left: leftToday.map { "menubar.percent_left".localized(with: $0) },
-            nothingLeft: leftToday == 0
+            nothingLeft: leftToday == 0,
+            usedPercent: Int(usedPercentage),
+            leftPercent: leftToday
         )
     }
 
     /// Colour of the "left" line: green while some of today's share is left, orange
     /// once it is used up. The shades are picked per appearance because the system
-    /// colours are too pale for 8pt text on a light menu bar. Monochrome mode keeps
-    /// the line in the foreground colour, dimmed.
+    /// colours are too pale for small text on a light menu bar. Monochrome mode
+    /// keeps the foreground colour.
     private func usageLeftColor(nothingLeft: Bool, colorMode: MenuBarColorMode, isDarkMode: Bool) -> NSColor {
         if colorMode == .monochrome {
-            return menuBarForegroundColor(isDarkMode: isDarkMode).withAlphaComponent(0.75)
+            return menuBarForegroundColor(isDarkMode: isDarkMode)
         }
         func rgb(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) -> NSColor {
             NSColor(srgbRed: red / 255, green: green / 255, blue: blue / 255, alpha: 1)
