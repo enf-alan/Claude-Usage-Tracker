@@ -1,0 +1,82 @@
+name: Fork Build
+
+# Personal-fork build: the same build and tests as CI, tried on several macOS
+# runner types at once, because hosted macos-15 (arm64) runners are often out
+# of capacity and the job is dropped before it starts. Any one green job gives
+# an installable Release app.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 26.0.1 if installed
+        run: |
+          if [ -d /Applications/Xcode_26.0.1.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.0.1.app/Contents/Developer
+          fi
+          xcodebuild -version
+          echo "macOS: $(sw_vers -productVersion) $(uname -m)"
+
+      - name: Validate Localizations
+        run: bash scripts/validate_localizations.sh
+
+      - name: Run Tests
+        run: |
+          xcodebuild test \
+            -project "Claude Usage.xcodeproj" \
+            -scheme "Claude Usage" \
+            -configuration Debug \
+            -derivedDataPath build \
+            -destination "platform=macOS" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build Release
+        run: |
+          xcodebuild build \
+            -project "Claude Usage.xcodeproj" \
+            -scheme "Claude Usage" \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package App
+        run: |
+          mkdir -p artifacts
+          lipo -archs "build/Build/Products/Release/Claude Usage.app/Contents/MacOS/Claude Usage"
+          # A zip made by ditto keeps symlinks and permissions inside the app bundle
+          ditto -c -k --keepParent "build/Build/Products/Release/Claude Usage.app" "artifacts/Claude-Usage.zip"
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Claude-Usage-${{ matrix.os }}-${{ github.sha }}
+          path: artifacts/Claude-Usage.zip
+          retention-days: 14
