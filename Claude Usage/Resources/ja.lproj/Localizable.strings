@@ -64,7 +64,7 @@
 "menubar.sonnet_usage" = "Sonnet";
 "menubar.fable_usage" = "Fable";
 "menubar.percent_used" = "%d%% 使用済み";
-"menubar.percent_left_today" = "今日の残り %d%%";
+"menubar.percent_left" = "残り %d%%";
 "menubar.design_usage" = "デザイン";
 "menubar.extra_usage" = "追加使用";
 "menubar.organization" = "組織";

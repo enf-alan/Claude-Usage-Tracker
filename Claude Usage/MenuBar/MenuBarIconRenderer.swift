@@ -425,7 +425,7 @@ final class MenuBarIconRenderer {
         timeMarkerFraction: CGFloat? = nil,
         paceStatus: PaceStatus? = nil,
         showPaceMarker: Bool = false,
-        usageLines: (top: String, bottom: String?)? = nil
+        usageLines: UsageTextLines? = nil
     ) -> NSImage {
         // For progress bar: show "S" or "W" before the bar (not full prefix)
         let labelWidth: CGFloat = showIconName ? 10 : 0
@@ -439,9 +439,9 @@ final class MenuBarIconRenderer {
         let usageTextWidth: CGFloat = {
             guard let lines = usageLines else { return 0 }
             let attributes: [NSAttributedString.Key: Any] = [.font: usageFont]
-            let topWidth = (lines.top as NSString).size(withAttributes: attributes).width
-            let bottomWidth = ((lines.bottom ?? "") as NSString).size(withAttributes: attributes).width
-            return ceil(max(topWidth, bottomWidth))
+            let usedWidth = (lines.used as NSString).size(withAttributes: attributes).width
+            let leftWidth = ((lines.left ?? "") as NSString).size(withAttributes: attributes).width
+            return ceil(max(usedWidth, leftWidth))
         }()
         let usageWidth = usageLines == nil ? 0 : usageGap + usageTextWidth
 
@@ -531,39 +531,54 @@ final class MenuBarIconRenderer {
         // Usage text beside the bar
         if let lines = usageLines {
             let textX = xOffset + barWidth + usageGap
-            let topAttributes: [NSAttributedString.Key: Any] = [
+            let usedAttributes: [NSAttributedString.Key: Any] = [
                 .font: usageFont,
                 .foregroundColor: textColor
             ]
-            let top = lines.top as NSString
-            let lineHeight = top.size(withAttributes: topAttributes).height
+            let used = lines.used as NSString
+            let lineHeight = used.size(withAttributes: usedAttributes).height
 
-            if let bottomText = lines.bottom {
-                // Two lines stacked around the vertical centre
-                let bottomAttributes: [NSAttributedString.Key: Any] = [
+            if let leftText = lines.left {
+                // Two lines stacked around the vertical centre. The "left" line has
+                // its own colour so the two numbers are told apart at a glance.
+                let leftAttributes: [NSAttributedString.Key: Any] = [
                     .font: usageFont,
-                    .foregroundColor: textColor.withAlphaComponent(0.75)
+                    .foregroundColor: usageLeftColor(
+                        nothingLeft: lines.nothingLeft,
+                        colorMode: colorMode,
+                        isDarkMode: isDarkMode
+                    )
                 ]
-                top.draw(at: NSPoint(x: textX, y: height / 2 - 0.5), withAttributes: topAttributes)
-                (bottomText as NSString).draw(
+                used.draw(at: NSPoint(x: textX, y: height / 2 - 0.5), withAttributes: usedAttributes)
+                (leftText as NSString).draw(
                     at: NSPoint(x: textX, y: height / 2 - lineHeight + 0.5),
-                    withAttributes: bottomAttributes
+                    withAttributes: leftAttributes
                 )
             } else {
-                top.draw(at: NSPoint(x: textX, y: (height - lineHeight) / 2), withAttributes: topAttributes)
+                used.draw(at: NSPoint(x: textX, y: (height - lineHeight) / 2), withAttributes: usedAttributes)
             }
         }
 
         return image
     }
 
-    /// Text shown beside the progress bar: the percentage used so far and, for
-    /// weekly metrics, how much of today's share of the allowance is still left.
+    /// Text shown beside the progress bar.
+    private struct UsageTextLines {
+        /// "17% used"
+        let used: String
+        /// "23% left": what is still left of today's share. Nil for metrics without a daily share.
+        let left: String?
+        /// True when today's share is already used up
+        let nothingLeft: Bool
+    }
+
+    /// The percentage used so far and, for weekly metrics, how much of today's
+    /// share of the allowance is still left.
     private func usageTextLines(
         metricType: MenuBarMetricType,
         usage: ClaudeUsage,
         excludeWeekends: Bool
-    ) -> (top: String, bottom: String?)? {
+    ) -> UsageTextLines? {
         let usedPercentage: Double
         let weeklyResetTime: Date?
 
@@ -581,15 +596,35 @@ final class MenuBarIconRenderer {
             return nil
         }
 
-        let top = "menubar.percent_used".localized(with: Int(usedPercentage))
-        let bottom = UsageStatusCalculator.remainingForToday(
+        let leftToday = UsageStatusCalculator.remainingForToday(
             usedPercentage: usedPercentage,
             resetTime: weeklyResetTime,
             duration: Constants.weeklyWindow,
             excludingWeekends: excludeWeekends
-        ).map { "menubar.percent_left_today".localized(with: $0) }
+        )
 
-        return (top, bottom)
+        return UsageTextLines(
+            used: "menubar.percent_used".localized(with: Int(usedPercentage)),
+            left: leftToday.map { "menubar.percent_left".localized(with: $0) },
+            nothingLeft: leftToday == 0
+        )
+    }
+
+    /// Colour of the "left" line: green while some of today's share is left, orange
+    /// once it is used up. The shades are picked per appearance because the system
+    /// colours are too pale for 8pt text on a light menu bar. Monochrome mode keeps
+    /// the line in the foreground colour, dimmed.
+    private func usageLeftColor(nothingLeft: Bool, colorMode: MenuBarColorMode, isDarkMode: Bool) -> NSColor {
+        if colorMode == .monochrome {
+            return menuBarForegroundColor(isDarkMode: isDarkMode).withAlphaComponent(0.75)
+        }
+        func rgb(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) -> NSColor {
+            NSColor(srgbRed: red / 255, green: green / 255, blue: blue / 255, alpha: 1)
+        }
+        if nothingLeft {
+            return isDarkMode ? rgb(255, 179, 64) : rgb(201, 52, 0)
+        }
+        return isDarkMode ? rgb(48, 219, 91) : rgb(36, 138, 61)
     }
 
     private func createPercentageOnlyStyle(

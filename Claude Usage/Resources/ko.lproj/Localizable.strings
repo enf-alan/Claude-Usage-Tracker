@@ -73,7 +73,7 @@
 "menubar.sonnet_usage" = "Sonnet";
 "menubar.fable_usage" = "Fable";
 "menubar.percent_used" = "%d%% 사용";
-"menubar.percent_left_today" = "오늘 %d%% 남음";
+"menubar.percent_left" = "%d%% 남음";
 "menubar.design_usage" = "디자인";
 "menubar.extra_usage" = "추가 사용량";
 "menubar.organization" = "조직";

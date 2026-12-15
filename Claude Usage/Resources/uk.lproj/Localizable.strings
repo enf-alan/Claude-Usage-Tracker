@@ -64,7 +64,7 @@
 "menubar.sonnet_usage" = "Sonnet";
 "menubar.fable_usage" = "Fable";
 "menubar.percent_used" = "%d%% використано";
-"menubar.percent_left_today" = "%d%% на сьогодні";
+"menubar.percent_left" = "%d%% залишилось";
 "menubar.design_usage" = "Дизайн";
 "menubar.extra_usage" = "Додаткове використання";
 "menubar.organization" = "Організація";

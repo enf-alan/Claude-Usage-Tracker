@@ -64,7 +64,7 @@
 "menubar.sonnet_usage" = "Sonnet";
 "menubar.fable_usage" = "Fable";
 "menubar.percent_used" = "Đã dùng %d%%";
-"menubar.percent_left_today" = "Hôm nay còn %d%%";
+"menubar.percent_left" = "Còn %d%%";
 "menubar.design_usage" = "Thiết kế";
 "menubar.extra_usage" = "Mức dùng thêm";
 "menubar.organization" = "Tổ chức";

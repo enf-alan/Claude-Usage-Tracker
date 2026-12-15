@@ -64,7 +64,7 @@
 "menubar.sonnet_usage" = "Sonnet";
 "menubar.fable_usage" = "Fable";
 "menubar.percent_used" = "%d%% used";
-"menubar.percent_left_today" = "%d%% left today";
+"menubar.percent_left" = "%d%% left";
 "menubar.design_usage" = "Design";
 "menubar.extra_usage" = "Extra Usage";
 "menubar.organization" = "Organization";

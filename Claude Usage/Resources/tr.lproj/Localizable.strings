@@ -64,7 +64,7 @@
 "menubar.sonnet_usage" = "Sonnet";
 "menubar.fable_usage" = "Fable";
 "menubar.percent_used" = "%%%d kullanıldı";
-"menubar.percent_left_today" = "bugün %%%d kaldı";
+"menubar.percent_left" = "%%%d kaldı";
 "menubar.design_usage" = "Tasarım";
 "menubar.extra_usage" = "Ek Kullanım";
 "menubar.organization" = "Kuruluş";

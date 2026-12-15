@@ -64,7 +64,7 @@
 "menubar.sonnet_usage" = "Sonnet";
 "menubar.fable_usage" = "Fable";
 "menubar.percent_used" = "%d%% مصرف‌شده";
-"menubar.percent_left_today" = "%d%% باقی‌مانده امروز";
+"menubar.percent_left" = "%d%% باقی‌مانده";
 "menubar.design_usage" = "Design";
 "menubar.extra_usage" = "مصرف اضافی";
 "menubar.organization" = "سازمان";
