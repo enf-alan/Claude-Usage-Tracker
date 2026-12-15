@@ -72,6 +72,8 @@
 "menubar.opus_usage" = "Opus";
 "menubar.sonnet_usage" = "Sonnet";
 "menubar.fable_usage" = "Fable";
+"menubar.percent_used" = "%d%% 사용";
+"menubar.percent_left" = "%d%% 남음";
 "menubar.design_usage" = "디자인";
 "menubar.extra_usage" = "추가 사용량";
 "menubar.organization" = "조직";
@@ -246,6 +248,8 @@
 /* ==================== */
 "metric.show_countdown" = "다음 세션까지 시간 표시";
 "metric.countdown_description" = "아이콘에 남은 시간(예: →2H) 표시";
+"metric.show_usage_text" = "퍼센트 표시";
+"metric.usage_text_description" = "사용량 비율과, 주간 한도의 경우 오늘 남은 양을 표시";
 "metric.session_usage" = "세션 사용량";
 "metric.session_usage.description" = "5시간 롤링 윈도우 사용량";
 "metric.week_usage" = "주간 사용량";

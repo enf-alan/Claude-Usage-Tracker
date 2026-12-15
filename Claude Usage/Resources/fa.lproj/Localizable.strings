@@ -63,6 +63,8 @@
 "menubar.opus_usage" = "Opus";
 "menubar.sonnet_usage" = "Sonnet";
 "menubar.fable_usage" = "Fable";
+"menubar.percent_used" = "%d%% مصرف‌شده";
+"menubar.percent_left" = "%d%% باقی‌مانده";
 "menubar.design_usage" = "Design";
 "menubar.extra_usage" = "مصرف اضافی";
 "menubar.organization" = "سازمان";
@@ -582,6 +584,8 @@
 /* ==================== */
 "metric.show_countdown" = "نمایش زمان باقی‌مانده تا نشست بعدی";
 "metric.countdown_description" = "نمایش زمان باقی‌مانده (مانند →2H) در آیکون";
+"metric.show_usage_text" = "نمایش درصدها";
+"metric.usage_text_description" = "نمایش درصد مصرف‌شده و، برای سقف‌های هفتگی، مقدار باقی‌مانده برای امروز";
 
 /* ==================== */
 /* MARK: - Personal Usage (Additional) */

@@ -344,6 +344,92 @@ final class UsageStatusCalculatorTests: XCTestCase {
         XCTAssertEqual(UsageStatusCalculator.weekdayTime(from: mondayNoon, to: fridayNoon, calendar: calendar), 0)
     }
 
+    // MARK: - Remaining For Today
+
+    func testRemainingForToday_WeekdayPaceTargetMinusUsed() {
+        // Weekly reset on Sunday 17:00. On Tuesday the weekday pace target by midnight is
+        // 2 of 5 weekdays = 40%, so with 17% used there is 23% left for today.
+        let calendar = makeCalendar(timeZone: "Asia/Shanghai")
+        let reset = makeDate(calendar, month: 12, day: 20, hour: 17)  // Sunday
+        let tuesdayMorning = makeDate(calendar, month: 12, day: 15, hour: 10)
+
+        XCTAssertEqual(remainingForToday(used: 17, reset: reset, now: tuesdayMorning, calendar: calendar), 23)
+        // The target is the end of the day, so it does not move during the day
+        let tuesdayNight = makeDate(calendar, month: 12, day: 15, hour: 23)
+        XCTAssertEqual(remainingForToday(used: 17, reset: reset, now: tuesdayNight, calendar: calendar), 23)
+    }
+
+    func testRemainingForToday_CountingWeekends() {
+        // Sunday 17:00 to Tuesday midnight is 55 of 168 hours = 33% (rounded)
+        let calendar = makeCalendar(timeZone: "Asia/Shanghai")
+        let reset = makeDate(calendar, month: 12, day: 20, hour: 17)
+        let tuesdayMorning = makeDate(calendar, month: 12, day: 15, hour: 10)
+
+        XCTAssertEqual(
+            remainingForToday(used: 17, reset: reset, now: tuesdayMorning, calendar: calendar, excludingWeekends: false),
+            16
+        )
+    }
+
+    func testRemainingForToday_HoldsStillOverExcludedWeekend() {
+        // After Friday every weekday has passed: the target stays at 100% through the weekend
+        let calendar = makeCalendar(timeZone: "Asia/Shanghai")
+        let reset = makeDate(calendar, month: 12, day: 20, hour: 17)
+        let fridayMorning = makeDate(calendar, month: 12, day: 18, hour: 10)
+        let saturdayMorning = makeDate(calendar, month: 12, day: 19, hour: 10)
+        let sundayMorning = makeDate(calendar, month: 12, day: 20, hour: 9)
+
+        for now in [fridayMorning, saturdayMorning, sundayMorning] {
+            XCTAssertEqual(remainingForToday(used: 60, reset: reset, now: now, calendar: calendar), 40)
+        }
+    }
+
+    func testRemainingForToday_LastDayCapsAtReset() {
+        // On the reset day the end of today lies past the reset, so the target is the full allowance
+        let calendar = makeCalendar(timeZone: "Asia/Shanghai")
+        let reset = makeDate(calendar, month: 12, day: 20, hour: 17)
+        let resetDayMorning = makeDate(calendar, month: 12, day: 20, hour: 9)
+
+        XCTAssertEqual(
+            remainingForToday(used: 90, reset: reset, now: resetDayMorning, calendar: calendar, excludingWeekends: false),
+            10
+        )
+    }
+
+    func testRemainingForToday_NeverNegativeWhenOverPace() {
+        let calendar = makeCalendar(timeZone: "Asia/Shanghai")
+        let reset = makeDate(calendar, month: 12, day: 20, hour: 17)
+        let tuesdayMorning = makeDate(calendar, month: 12, day: 15, hour: 10)
+
+        XCTAssertEqual(remainingForToday(used: 55, reset: reset, now: tuesdayMorning, calendar: calendar), 0)
+    }
+
+    func testRemainingForToday_MissingOrPastReset() {
+        let calendar = makeCalendar(timeZone: "Asia/Shanghai")
+        let now = makeDate(calendar, month: 12, day: 15, hour: 10)
+
+        XCTAssertNil(remainingForToday(used: 17, reset: nil, now: now, calendar: calendar))
+        let pastReset = makeDate(calendar, month: 12, day: 13, hour: 17)
+        XCTAssertNil(remainingForToday(used: 17, reset: pastReset, now: now, calendar: calendar))
+    }
+
+    private func remainingForToday(
+        used: Double,
+        reset: Date?,
+        now: Date,
+        calendar: Calendar,
+        excludingWeekends: Bool = true
+    ) -> Int? {
+        UsageStatusCalculator.remainingForToday(
+            usedPercentage: used,
+            resetTime: reset,
+            duration: 7 * 24 * 60 * 60,
+            excludingWeekends: excludingWeekends,
+            now: now,
+            calendar: calendar
+        )
+    }
+
     // MARK: - Helpers
 
     /// Gregorian calendar pinned to a time zone and locale, so weekend days are deterministic

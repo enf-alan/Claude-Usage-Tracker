@@ -63,6 +63,8 @@
 "menubar.opus_usage" = "Opus";
 "menubar.sonnet_usage" = "Sonnet";
 "menubar.fable_usage" = "Fable";
+"menubar.percent_used" = "Đã dùng %d%%";
+"menubar.percent_left" = "Còn %d%%";
 "menubar.design_usage" = "Thiết kế";
 "menubar.extra_usage" = "Mức dùng thêm";
 "menubar.organization" = "Tổ chức";
@@ -594,6 +596,8 @@
 /* ==================== */
 "metric.show_countdown" = "Hiện thời gian đến phiên tiếp theo";
 "metric.countdown_description" = "Hiển thị thời gian còn lại (ví dụ: →2H) trong biểu tượng";
+"metric.show_usage_text" = "Hiển thị phần trăm";
+"metric.usage_text_description" = "Hiển thị phần trăm đã dùng và, với giới hạn tuần, phần còn lại cho hôm nay";
 
 /* ==================== */
 /* MARK: - Personal Usage (Additional) */

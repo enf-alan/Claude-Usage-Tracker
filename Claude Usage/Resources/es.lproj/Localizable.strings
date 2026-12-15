@@ -63,6 +63,8 @@
 "menubar.opus_usage" = "Opus";
 "menubar.sonnet_usage" = "Sonnet";
 "menubar.fable_usage" = "Fable";
+"menubar.percent_used" = "%d%% usado";
+"menubar.percent_left" = "%d%% restante";
 "menubar.design_usage" = "Design";
 "menubar.extra_usage" = "Uso Extra";
 "menubar.organization" = "Organización";
@@ -595,6 +597,8 @@
 /* ==================== */
 "metric.show_countdown" = "Mostrar tiempo hasta la próxima sesión";
 "metric.countdown_description" = "Mostrar tiempo restante (ej., →2H) en el ícono";
+"metric.show_usage_text" = "Mostrar porcentajes";
+"metric.usage_text_description" = "Muestra el porcentaje usado y, en los límites semanales, lo que queda para hoy";
 
 /* ==================== */
 /* MARK: - Personal Usage (Additional) */

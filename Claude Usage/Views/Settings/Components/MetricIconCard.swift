@@ -82,6 +82,18 @@ struct MetricIconCard: View {
 
                     APIDisplayOptions(config: $config, onConfigChanged: onConfigChanged)
                 }
+
+                // Optional used / left percentages: beside the progress bar, and for the
+                // weekly metrics also in the battery and percentage styles (which
+                // already show one number)
+                if (config.iconStyle == .progressBar && metricType != .api)
+                    || ((config.iconStyle == .battery || config.iconStyle == .percentageOnly)
+                        && (metricType == .week || metricType == .fable)) {
+                    Divider()
+                        .padding(.vertical, Spacing.xs)
+
+                    UsageTextOptions(config: $config, onConfigChanged: onConfigChanged)
+                }
             }
         }
         .padding(Spacing.md)
@@ -118,6 +130,34 @@ private struct SessionDisplayOptions: View {
                     Text("metric.show_countdown".localized)
                         .font(.system(size: 11, weight: .medium))
                     Text("metric.countdown_description".localized)
+                        .font(.system(size: 10))
+                        .foregroundColor(.secondary)
+                }
+            }
+            .toggleStyle(.switch)
+        }
+    }
+}
+
+// MARK: - Usage Text Options (progress bar, battery and percentage)
+
+private struct UsageTextOptions: View {
+    @Binding var config: MetricIconConfig
+    let onConfigChanged: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Toggle(isOn: Binding(
+                get: { config.showUsageText },
+                set: { newValue in
+                    config.showUsageText = newValue
+                    onConfigChanged()
+                }
+            )) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("metric.show_usage_text".localized)
+                        .font(.system(size: 11, weight: .medium))
+                    Text("metric.usage_text_description".localized)
                         .font(.system(size: 10))
                         .foregroundColor(.secondary)
                 }
